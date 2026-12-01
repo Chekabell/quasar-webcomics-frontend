@@ -111,6 +111,8 @@ function prev() {
         :src="current.cover_image"
         :alt="`Обложка комикса «${current.title}»`"
         loading="eager"
+        decoding="async"
+        fetchpriority="high"
       />
       <span class="hero__cover-halftone" aria-hidden="true" />
     </router-link>

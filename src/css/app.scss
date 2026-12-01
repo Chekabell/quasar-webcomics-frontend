@@ -207,8 +207,12 @@ a:hover {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(18px) saturate(125%);
-  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+
+/* Blur — дорогая операция для GPU. Оставляем его точечно, а не на каждой карточке. */
+.glass-panel--blur {
+  backdrop-filter: blur(16px) saturate(125%);
+  -webkit-backdrop-filter: blur(16px) saturate(125%);
 }
 
 .glass-panel--solid {
@@ -220,14 +224,27 @@ a:hover {
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass-panel {
+  .glass-panel,
+  .glass-panel--blur {
     background: var(--surface-solid);
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .glass-panel {
+  .glass-panel,
+  .glass-panel--blur {
     background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* На мобильных экономим paint/compositing: непрозрачные панели без blur. */
+@media (max-width: 900px), (pointer: coarse) {
+  .glass-panel,
+  .glass-panel--blur {
+    background: var(--surface-strong);
+    box-shadow: var(--shadow-soft);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }

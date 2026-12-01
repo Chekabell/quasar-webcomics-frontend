@@ -219,13 +219,25 @@ html[data-theme='light'] .backdrop__eye {
   opacity: 0.55;
 }
 
-@media (max-width: 900px) {
-  .backdrop__figure {
-    transform: translate(40px, 560px) scale(0.8);
+@media (max-width: 900px), (pointer: coarse) {
+  .backdrop__figure,
+  .backdrop__panels,
+  .backdrop__speed,
+  .backdrop__grain {
+    display: none;
   }
 
   .backdrop__halftone {
-    opacity: 0.16;
+    opacity: 0.14;
+  }
+
+  .backdrop__eye {
+    opacity: 0.36;
+  }
+
+  .backdrop__eye,
+  .backdrop__figure {
+    animation: none;
   }
 }
 

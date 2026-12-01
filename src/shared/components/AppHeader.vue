@@ -318,6 +318,14 @@ async function logout() {
   }
 }
 
+@media (max-width: 900px), (pointer: coarse) {
+  .app-header {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
 @media (max-width: 900px) {
   .app-header__inner {
     gap: 10px;

@@ -47,9 +47,8 @@ const profileTarget = computed(() =>
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
   border: 1px solid var(--border);
   border-radius: 22px;
-  background: var(--surface-strong);
+  background: var(--surface-solid);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(18px);
 }
 
 .mobile-nav__item {

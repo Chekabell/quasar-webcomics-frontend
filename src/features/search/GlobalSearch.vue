@@ -420,6 +420,12 @@ onUnmounted(() => {
     display: none;
   }
 
+  .global-search__field {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--surface-strong);
+  }
+
   .global-search--mobile-open .global-search__field {
     position: fixed;
     top: 12px;

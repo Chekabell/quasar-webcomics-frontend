@@ -75,6 +75,9 @@ const props = withDefaults(
   overflow: hidden;
   color: var(--text);
   text-decoration: none;
+  background: var(--surface-strong);
+  content-visibility: auto;
+  contain-intrinsic-size: 360px;
   transition:
     transform var(--transition-base),
     border-color var(--transition-base),
@@ -106,6 +109,20 @@ const props = withDefaults(
   transition: transform 400ms ease;
 }
 
+@media (pointer: coarse) {
+  .comic-card {
+    box-shadow: var(--shadow-soft);
+  }
+
+  .comic-card:hover {
+    transform: none;
+  }
+
+  .comic-card:hover .comic-card__cover img {
+    transform: none;
+  }
+}
+
 .comic-card:hover .comic-card__cover img {
   transform: scale(1.04);
 }
@@ -132,7 +149,6 @@ const props = withDefaults(
   color: #fff8ec;
   font-size: 0.78rem;
   font-weight: 800;
-  backdrop-filter: blur(6px);
 }
 
 .comic-card__status {

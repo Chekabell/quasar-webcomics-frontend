@@ -111,7 +111,6 @@ onMounted(() => {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  backdrop-filter: blur(14px);
 }
 
 .continue__card:hover {

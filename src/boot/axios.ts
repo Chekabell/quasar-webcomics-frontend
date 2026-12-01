@@ -1,6 +1,6 @@
 import { defineBoot } from '#q-app/wrappers';
 import axios, { type AxiosInstance } from 'axios';
-import type { ApiError } from 'src/types/api';
+import type { ApiError, ErrorResponse } from 'src/shared/types/api';
 
 declare module 'vue' {
   interface ComponentCustomProperties {
@@ -17,58 +17,54 @@ declare module 'vue' {
 // for each client)
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
-  headers: {
-    'Content-Type': 'application/json'
-  }
 });
 
 export default defineBoot(({ app }) => {
-  // for use inside Vue files (Options API) through this.$axios and this.$api
-
   app.config.globalProperties.$axios = axios;
-  // ^ ^ ^ this will allow you to use this.$axios (for Vue Options API form)
-  //       so you won't necessarily have to import axios in each vue file
-
   app.config.globalProperties.$api = api;
-  // ^ ^ ^ this will allow you to use this.$api (for Vue Options API form)
-  //       so you can easily perform requests against your app's API
 });
 
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('authToken')
-    if(token){
-      config.headers.Authorization = `Bearer ${token}`
+    const token = localStorage.getItem('authToken');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
-    return config
+    return config;
   },
-  (error) =>{
-    return Promise.reject(new Error(error))
-  }
-)
+  (error) =>
+    Promise.reject(error instanceof Error ? error : new Error(String(error))),
+);
 
 api.interceptors.response.use(
-  (response) => {
-    // Обрабатываем успешные ответы
-    return response
-  },
-   (error) =>{
-    let userMessage = "";
-    if (error.response) {
-      userMessage = error.response.data.message;
+  (response) => response,
+  (error) => {
+    const body = error.response?.data as
+      | (Partial<ErrorResponse> & { message?: string })
+      | undefined;
+    let userMessage = '';
+
+    if (body?.error?.message) {
+      userMessage = body.error.message;
+    } else if (body?.message) {
+      userMessage = body.message;
+    } else if (error.response) {
+      userMessage = `Ошибка сервера (${error.response.status})`;
     } else if (error.request) {
-      userMessage = 'Network error - please check your connection';
-    } else{
-      userMessage = 'Unexpected error';
+      userMessage = 'Сервер недоступен — проверьте соединение';
+    } else {
+      userMessage = 'Неизвестная ошибка';
     }
 
-    const enchancedError : ApiError = {
-      ...error,
-      userMessage: userMessage
+    const enhanced = error as ApiError;
+    enhanced.userMessage = userMessage;
+    enhanced.status = error.response?.status;
+    if (body?.error?.fields) {
+      enhanced.fields = body.error.fields;
     }
 
-    return Promise.reject(enchancedError);
-  }
-)
+    return Promise.reject(enhanced);
+  },
+);
 
 export { api };

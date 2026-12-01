@@ -1,1 +1,399 @@
-// app global css in SCSS form
+// Глобальные стили приложения webcomics.
+// Токены тем, типографика, «стеклянные» панели и базовые правила доступности.
+
+@import '@fontsource/bangers/latin-400.css';
+@import '@fontsource/russo-one/latin-400.css';
+@import '@fontsource/russo-one/cyrillic-400.css';
+@import '@fontsource-variable/manrope/index.css';
+
+:root {
+  --font-display: 'Bangers', 'Russo One', 'Arial Black', Impact, sans-serif;
+  --font-body: 'Manrope Variable', 'Manrope', Roboto, system-ui, sans-serif;
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  --content-width: 1240px;
+  --header-height: 72px;
+
+  --transition-base: 180ms ease;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #080b12;
+  --bg-elevated: #101622;
+  --surface: rgba(16, 22, 34, 0.58);
+  --surface-strong: rgba(20, 27, 41, 0.92);
+  --surface-solid: #121926;
+  --text: #eae4d9;
+  --text-strong: #fff8ec;
+  --text-muted: #a79f92;
+  --accent: #ff4d5a;
+  --accent-strong: #ff2e3f;
+  --accent-contrast: #14070a;
+  --accent-soft: rgba(255, 77, 90, 0.14);
+  --border: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.28);
+  --halftone: rgba(255, 77, 90, 0.32);
+  --paper-line: rgba(255, 255, 255, 0.045);
+  --backdrop-line: rgba(255, 77, 90, 0.16);
+  --skel: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f1e6d3;
+  --bg-elevated: #f8efdf;
+  --surface: rgba(255, 250, 240, 0.66);
+  --surface-strong: rgba(255, 251, 243, 0.94);
+  --surface-solid: #fffaf0;
+  --text: #2a2118;
+  --text-strong: #17110b;
+  --text-muted: #6b5c4a;
+  --accent: #c62b2b;
+  --accent-strong: #a81f1f;
+  --accent-contrast: #fff8ec;
+  --accent-soft: rgba(198, 43, 43, 0.12);
+  --border: rgba(58, 41, 24, 0.18);
+  --border-strong: rgba(58, 41, 24, 0.32);
+  --shadow: 0 22px 50px rgba(74, 52, 30, 0.18);
+  --shadow-soft: 0 8px 24px rgba(74, 52, 30, 0.12);
+  --halftone: rgba(198, 43, 43, 0.22);
+  --paper-line: rgba(58, 41, 24, 0.05);
+  --backdrop-line: rgba(198, 43, 43, 0.14);
+  --skel: rgba(58, 41, 24, 0.1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.body--dark {
+  background: var(--bg);
+}
+
+#q-app,
+.q-layout,
+.q-page-container {
+  min-height: 100vh;
+  background: transparent;
+}
+
+.q-page {
+  background: transparent;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.display-title,
+.section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  color: var(--text-strong);
+}
+
+h1,
+.display-title {
+  font-size: clamp(2.4rem, 6vw, 5.2rem);
+}
+
+h2,
+.section-title {
+  font-size: clamp(1.7rem, 3.2vw, 2.8rem);
+}
+
+h3 {
+  font-size: clamp(1.3rem, 2.2vw, 1.9rem);
+}
+
+a {
+  color: var(--accent);
+  text-decoration-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--accent-strong);
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Доступность: скрытый, но доступный с клавиатуры skip-link. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 10000;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 700;
+  transform: translateY(-160%);
+  transition: transform var(--transition-base);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Контентная ширина и отступы. */
+.content-width {
+  width: min(var(--content-width), calc(100% - 40px));
+  margin-inline: auto;
+}
+
+@media (max-width: 600px) {
+  .content-width {
+    width: min(var(--content-width), calc(100% - 24px));
+  }
+}
+
+/* Полупрозрачные панели поверх фона. */
+.glass-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+
+.glass-panel--solid {
+  background: var(--surface-strong);
+}
+
+.glass-panel--compact {
+  border-radius: var(--radius-md);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-panel {
+    background: var(--surface-solid);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-panel {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Акцентная кнопка в стиле комикса. */
+.btn-accent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-family: var(--font-body);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  box-shadow: 4px 4px 0 var(--text-strong);
+  cursor: pointer;
+  transition:
+    transform var(--transition-base),
+    box-shadow var(--transition-base),
+    background var(--transition-base);
+}
+
+.btn-accent:hover {
+  background: var(--accent-strong);
+  color: var(--accent-contrast);
+  transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0 var(--text-strong);
+}
+
+.btn-accent:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--text-strong);
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-strong);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--transition-base),
+    border-color var(--transition-base);
+}
+
+.btn-ghost:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text-strong);
+}
+
+/* Общие мелкие элементы. */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Quasar-компоненты подхватывают токены темы. */
+.q-card {
+  background: var(--surface-strong);
+  color: var(--text);
+}
+
+.q-field--outlined .q-field__control {
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-strong) 55%, transparent);
+}
+
+.q-field--outlined .q-field__control:before {
+  border-color: var(--border);
+}
+
+.q-field--outlined.q-field--focused .q-field__control:after {
+  border-color: var(--accent);
+}
+
+.q-field__native,
+.q-field__input,
+.q-field__prefix,
+.q-field__suffix {
+  color: var(--text);
+}
+
+.q-field__label,
+.q-field__messages {
+  color: var(--text-muted);
+}
+
+.q-menu,
+.q-dialog .q-card {
+  background: var(--surface-strong);
+  color: var(--text);
+}
+
+.q-skeleton {
+  background: var(--skel);
+}
+
+.q-skeleton::before {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--text-strong) 8%, transparent),
+    transparent
+  );
+}
+
+/* Скроллбар в тон темы. */
+* {
+  scrollbar-color: var(--accent) transparent;
+  scrollbar-width: thin;
+}
+
+/* Уважаем настройки движения. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.page-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  color: var(--text-strong);
+  letter-spacing: 0.02em;
+}

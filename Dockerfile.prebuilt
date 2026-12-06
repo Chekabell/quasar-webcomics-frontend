@@ -1,0 +1,15 @@
+# Prebuilt-образ SPA: без Node на сервере.
+# dist/spa уже содержит собранный SPA (он лежит в git), nginx раздаёт его
+# и проксирует /api, /up, /media на API.
+#
+# Пересобрать SPA: cd quasar-webcomics-frontend && npm ci && npm run build
+# (dist/ не должен исключаться в .dockerignore).
+
+FROM docker.io/library/nginx:1.29-alpine
+
+COPY nginx.conf /etc/nginx/templates/default.conf.template
+COPY dist/spa /usr/share/nginx/html
+
+ENV API_UPSTREAM=http://api:8080
+
+EXPOSE 80

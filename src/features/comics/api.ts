@@ -1,5 +1,12 @@
 import { api } from 'src/boot/axios';
 import type { CollectionResponse, ListResponse } from 'src/shared/types/api';
+import type {
+  AcceptedTagSuggestion,
+  AiStatus,
+  AutotagStart,
+  TagSuggestion,
+  TagSuggestionsResponse,
+} from 'src/shared/types/ai';
 import type { Comic } from 'src/shared/types/comic';
 
 export interface ComicListParams {
@@ -92,6 +99,52 @@ export class ComicsService {
 
   async deleteComic(id: number | string): Promise<void> {
     await api.delete(`/comics/${id}`);
+  }
+
+  /** Статус AI-слоя: включён ли провайдер. */
+  async getAiStatus(): Promise<AiStatus> {
+    const { data } = await api.get<{ data: AiStatus }>('/ai/status');
+    return data.data;
+  }
+
+  /** Запуск прогона автотегирования; 202 — прогон создан в фоне. */
+  async requestAutotag(id: number | string): Promise<AutotagStart> {
+    const { data } = await api.post<{ data: AutotagStart }>(
+      `/comics/${id}/autotag`,
+    );
+    return data.data;
+  }
+
+  /** Подсказки тегов и статус последнего прогона. */
+  async getTagSuggestions(
+    id: number | string,
+  ): Promise<TagSuggestionsResponse> {
+    const { data } = await api.get<TagSuggestionsResponse>(
+      `/comics/${id}/tag-suggestions`,
+    );
+    return data;
+  }
+
+  /** Принять подсказку: возвращает подсказку и тег для формы. */
+  async acceptTagSuggestion(
+    comicId: number | string,
+    suggestionId: number | string,
+  ): Promise<AcceptedTagSuggestion> {
+    const { data } = await api.post<{ data: AcceptedTagSuggestion }>(
+      `/comics/${comicId}/tag-suggestions/${suggestionId}/accept`,
+    );
+    return data.data;
+  }
+
+  /** Отклонить подсказку: история сохраняется на бэкенде. */
+  async rejectTagSuggestion(
+    comicId: number | string,
+    suggestionId: number | string,
+  ): Promise<TagSuggestion> {
+    const { data } = await api.post<{ data: TagSuggestion }>(
+      `/comics/${comicId}/tag-suggestions/${suggestionId}/reject`,
+    );
+    return data.data;
   }
 
   private buildFormData(input: ComicWriteInput): FormData {

@@ -47,7 +47,7 @@ src/
   shared/
     components/ AppHeader, AppFooter, MobileNav, ComicBackdrop, ComicCard
     layouts/    MainLayout
-    types/      api, authorize, comic, user, comment, rating, progress
+    types/      api, ai, authorize, comic, user, comment, rating, progress
   router/       routes, guard
   stores/       index.ts (Pinia bootstrap — оставлен на уровне приложения)
   boot/         axios.ts (HTTP-клиент, интерсепторы)
@@ -76,6 +76,7 @@ src/
 | Каталог | `features/catalog/pages/CatalogPage.vue` | `GET /comics` | `catalog/store.ts` | `FilterSidebar`, `ComicCard` |
 | Карточка комикса | `features/comics/pages/ComicPage.vue` | `GET /comics/{id}` | `comics/store.ts` | `RatingWidget`, `CommentsSection`, `ChaptersList` |
 | Редактор/создание | `features/comics/pages/ComicEditPage.vue`, `AddComicPage.vue` | `POST/PUT/DELETE /comics` | `comics/store.ts` | `ComicForm` |
+| AI-теги | `features/comics/components/AiTagSuggestions.vue` (в `ComicForm`) | `POST /comics/{id}/autotag`, `GET /comics/{id}/tag-suggestions`, accept/reject, `GET /ai/status` | `comics/store.ts` + `features/comics/api.ts` | `AiTagSuggestions` |
 | Читалка | `features/reader/pages/ChapterPage.vue` | `/chapters/{id}`, `/pages`, `reading-progress` | `reader/store.ts`, `progressStore` | `ChapterPage` |
 | Главы | `features/reader/components/ChaptersList.vue` | `POST/PUT/DELETE /chapters` | `reader/store.ts` | `ChapterFormDialog` |
 | Комментарии | `features/comments/components/CommentsSection.vue` | `/comments`, `/replies` | `comments/store.ts` | `CommentItem` |
@@ -129,6 +130,9 @@ src/
   кладёт человекочитаемый `userMessage` в `ApiError`.
 - Загрузки — `FormData`; **не задавайте `Content-Type` вручную** (Axios сам добавит
   boundary). Теги — `tags[]`.
+- AI: `GET /ai/status` → `{enabled}`; `POST /comics/{id}/autotag` → `202`; список
+  подсказок — `{data, meta.run}`; polling 1–2 с останавливается на `ready/failed`
+  и при unmount. При `enabled:false` кнопки «Предложить» нет.
 - `POST/PUT/DELETE` мутации сопровождайте уведомлением и обновлением локального
   состояния (стор/список), не полагайтесь только на перезагрузку.
 
@@ -167,6 +171,10 @@ src/
     локальные артефакты, если не меняете контракт осознанно.
 11. `localStorage` может быть недоступен (private mode) — не падайте, используйте try/catch.
 12. `npm install` в этом окружении требует локального npm-кэша (см. быстрый старт).
+13. **AI-теги не применяются автоматически** — только по ✓; polling останавливайте при
+    unmount и терминальном статусе, иначе получите лишние запросы и утечку таймера.
+14. **«Предложить» доступна только для сохранённого комикса**: в create-режиме кнопки
+    нет; после сохранения нужен режим редактирования, иначе слать `POST` некуда.
 
 ## Тесты и проверки
 

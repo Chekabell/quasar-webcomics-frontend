@@ -6,13 +6,14 @@
 
 | Файл | Назначение |
 |---|---|
-| `api.ts` | `ComicsService`: `getFeatured`, `getPopular`, `getNewest`, `getRandomComic`, `getComics`, `getComic`, `createComic`, `updateComic`, `publishComic`, `deleteComic` |
-| `store.ts` | `useComicStore`: текущий комикс, загрузка, CRUD, публикация |
+| `api.ts` | `ComicsService`: `getFeatured`, `getPopular`, `getNewest`, `getRandomComic`, `getComics`, `getComic`, `createComic`, `updateComic`, `publishComic`, `deleteComic`; AI: `getAiStatus`, `requestAutotag`, `getTagSuggestions`, `acceptTagSuggestion`, `rejectTagSuggestion` |
+| `store.ts` | `useComicStore`: текущий комикс, загрузка, CRUD, публикация, подсказки AI-тегов |
 | `pages/HomePage.vue` | Главная: featured, популярное, новинки, «продолжить чтение», рулетка |
 | `pages/ComicPage.vue` | Карточка: обложка, метаданные, рейтинг, главы, комментарии, действия автора |
 | `pages/ComicEditPage.vue` | Редактирование существующего комикса |
 | `pages/AddComicPage.vue` | Создание комикса |
 | `components/ComicForm.vue` | Общая форма create/edit: title, description, year, type, tags, cover |
+| `components/AiTagSuggestions.vue` | Блок «AI-теги»: кнопка «Предложить», чипы с confidence/reason, ✓/×, «Принять все» |
 | `components/FeaturedHero.vue` | Большой герой-блок с переключением рекомендаций |
 
 ## API и данные
@@ -55,6 +56,23 @@
 - Редактирование монтирует форму с `:key="comic.id"`, чтобы сбросить локальное
   состояние при смене комикса.
 
+### AI-теги
+
+- `AiTagSuggestions` встраивается в `ComicForm`; в create-режиме кнопки нет — только
+  подсказка, что AI-теги доступны в режиме редактирования (AddComicPage уводит на
+  карточку комикса, дальше — «Редактировать»).
+- На монтировании — `GET /ai/status`; при `enabled:false` блок не показывается.
+- «Предложить» → `POST /comics/{id}/autotag` (202) → polling `GET /comics/{id}/tag-suggestions`
+  каждые 1–2 с до `ready/failed` или unmount.
+- Чип: название тега, confidence (проценты), reason (tooltip/под текстом); ✓ — accept,
+  × — reject; «Принять все» — последовательные accept.
+- Accept возвращает `tag`; добавьте его id в модель тегов формы, если его там ещё нет.
+- Ошибки — нейтральные: `409` «уже выполняется», `422` «AI выключен», сеть —
+  «не удалось получить подсказки»; форма при этом остаётся рабочей.
+- Никакого автоприменения: теги меняются только действием пользователя.
+- `404/409` при accept/reject — терминальные: чип убирается, фокус переводится на
+  статус (не в `body`).
+
 ## SOLID/границы
 
 - API и стор не импортируют Vue-компоненты других фич.
@@ -75,3 +93,7 @@
   в `cover_image` — не собирайте его вручную.
 - При удалении комикса главы/страницы не удаляются каскадно (soft delete) — это
   поведение бэкенда, не «баг» формы.
+- Polling AI-подсказок останавливайте в `onUnmounted` и на `ready/failed`; иначе
+  таймер переживёт форму и продолжит дёргать API.
+- «Принять все» не должно падать на первом `409/404` — обработайте ошибку по одной
+  подсказке и продолжите остальные.

@@ -3,6 +3,7 @@ import { computed, onUnmounted, reactive, ref } from 'vue';
 import type { QFile } from 'quasar';
 import { useTagsListStore } from 'src/features/catalog/tagsStore';
 import type { ComicWriteInput } from 'src/features/comics/api';
+import AiTagSuggestions from 'src/features/comics/components/AiTagSuggestions.vue';
 
 export interface ComicFormInitial {
   title?: string | undefined;
@@ -16,12 +17,14 @@ export interface ComicFormInitial {
 const props = withDefaults(
   defineProps<{
     initial?: ComicFormInitial;
+    comicId?: number | null;
     submitLabel?: string;
     busy?: boolean;
     errorMessage?: string;
   }>(),
   {
     initial: () => ({}),
+    comicId: null,
     submitLabel: 'Сохранить',
     busy: false,
     errorMessage: '',
@@ -199,6 +202,11 @@ onUnmounted(() => {
           option-label="title"
           color="primary"
           label="Теги"
+        />
+
+        <AiTagSuggestions
+          v-model:tag-ids="form.tagIds"
+          :comic-id="props.comicId"
         />
 
         <div class="row justify-end q-gutter-sm q-mt-md">

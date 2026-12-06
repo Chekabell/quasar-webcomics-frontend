@@ -57,6 +57,8 @@
   `ErrorResponse`.
 - `comic.ts`: `Comic`, `Chapter`, `Page`, `Tag`, `ComicRef`, `ChapterRef`,
   `ReadingProgress` — в `progress.ts`.
+- `ai.ts`: `AiStatus`, `TagSuggestion`, `TagSuggestionsResponse`, `AiAutotagRun`,
+  `AutotagStart`, `AcceptedTagSuggestion`.
 - `user.ts`, `authorize.ts`, `comment.ts`, `rating.ts`, `progress.ts`.
 - Включён `exactOptionalPropertyTypes`: опциональные поля, куда реально пишется
   `undefined`, объявляйте `?: T | undefined`.

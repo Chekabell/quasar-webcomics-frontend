@@ -1,0 +1,19 @@
+# Не отправлять в образ то, что пересоберётся или не нужно вебу.
+node_modules/
+# dist/ нужен Dockerfile.prebuilt (prebuilt-образ); обычная сборка всё равно
+# пересобирает SPA, поэтому dist в контексте не мешает.
+.git/
+.gitignore
+.cache/
+.npm-cache/
+.npm-logs/
+*.log
+.eslintcache
+quasar.config.ts.temporary.compiled.*
+AGENTS.md
+PIPELINE.md
+README.md
+Dockerfile
+.dockerignore
+.env
+.env.*

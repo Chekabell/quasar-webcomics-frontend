@@ -1,5 +1,5 @@
 # Собираем SPA и кладём в nginx.
-# Запуск целиком: podman compose -f go-webcomics-back/container-compose.yml up -d --build
+# Запуск целиком: podman compose -f go-webcomics-back/compose.yaml up -d --build
 
 FROM docker.io/library/node:22-alpine AS build
 

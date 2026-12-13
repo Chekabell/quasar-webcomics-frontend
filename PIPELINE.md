@@ -36,10 +36,10 @@ npm run dev:host          # :9000; /api и /media → 127.0.0.1:8080
 npm run lint && npm run typecheck && npm run build
 ```
 
-Полный стенд Podman (SPA + API + Postgres) — из корня рабочей области:
-`podman compose -f go-webcomics-back/container-compose.yml up -d --build`,
+Полный стенд Podman (SPA + API + Postgres + Redis + worker):
+`cd go-webcomics-back && podman compose up -d --build`,
 сайт `http://127.0.0.1:9000`. Демо-данные:
-`exec api seed -tags -users -demo -comics=12`.
+`podman compose exec api seed -tags -users -demo -comics=12`.
 
 ## Definition of Done
 

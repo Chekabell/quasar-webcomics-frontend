@@ -5,7 +5,12 @@ FROM docker.io/library/node:22-alpine AS build
 
 WORKDIR /app
 
-COPY package.json package-lock.json ./
+# postinstall из package.json запускает `quasar prepare`, поэтому конфиг,
+# точка входа и src должны быть в образе ДО `npm ci`.
+COPY package.json package-lock.json quasar.config.ts index.html tsconfig.json postcss.config.js ./
+COPY src ./src
+COPY public ./public
+
 # network-timeout на случай медленного npm; --no-audit ускоряет установку.
 RUN npm ci --no-audit --no-fund
 

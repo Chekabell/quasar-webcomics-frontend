@@ -37,7 +37,7 @@ src/
     auth/       api, store, pages (вход, регистрация)
     profile/    api (профиль), pages/ProfilePage
     comics/     api, store, pages (главная, карточка, редактор, создание), components
-    catalog/    store каталога, tagsStore, components/FilterSidebar, pages/CatalogPage
+    catalog/    store каталога, tagsStore, components/FilterSidebar, TagAdminDialog, pages/CatalogPage
     reader/     api глав/страниц, store, pages/ChapterPage, components
     comments/   api, store, components
     ratings/    api, store, components/RatingWidget
@@ -73,7 +73,7 @@ src/
 | Аутентификация | `features/auth/pages` | `POST /auth/login`, `/register`, `/logout`, `GET /auth/me` | `auth/store.ts` | `AuthPage`, `RegisterPage` |
 | Профиль | `features/profile/pages/ProfilePage.vue` | `PUT /me/password`, `POST/DELETE /me/avatar` | `authStore` + `profile/api.ts` | `ProfilePage` |
 | Главная | `features/comics/pages/HomePage.vue` | `/comics/featured`, `/popular`, `/newest` | `catalog/store.ts`, `progressStore` | `FeaturedHero`, `ComicCard`, `ContinueReading` |
-| Каталог | `features/catalog/pages/CatalogPage.vue` | `GET /comics` | `catalog/store.ts` | `FilterSidebar`, `ComicCard` |
+| Каталог | `features/catalog/pages/CatalogPage.vue` | `GET /comics`, `GET/POST/PUT/DELETE /tags` | `catalog/store.ts`, `tagsStore.ts` | `FilterSidebar`, `ComicCard`, `TagAdminDialog` |
 | Карточка комикса | `features/comics/pages/ComicPage.vue` | `GET /comics/{id}` | `comics/store.ts` | `RatingWidget`, `CommentsSection`, `ChaptersList` |
 | Редактор/создание | `features/comics/pages/ComicEditPage.vue`, `AddComicPage.vue` | `POST/PUT/DELETE /comics` | `comics/store.ts` | `ComicForm` |
 | Читалка | `features/reader/pages/ChapterPage.vue` | `/chapters/{id}`, `/pages`, `reading-progress` | `reader/store.ts`, `progressStore` | `ChapterPage` |

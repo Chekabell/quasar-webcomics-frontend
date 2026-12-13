@@ -7,10 +7,11 @@
 | Файл | Назначение |
 |---|---|
 | `store.ts` | `useComicsStore`: каталог, фильтры, пагинация, featured/popular/newest |
-| `tagsStore.ts` | `useTagsListStore`: кэш тегов (загружается один раз) |
-| `api.ts` | `TagsService.getTags()` |
+| `tagsStore.ts` | `useTagsListStore`: кэш тегов, `createTag`/`updateTag`/`deleteTag` (admin) |
+| `api.ts` | `TagsService`: `getTags`, `createTag`, `updateTag`, `deleteTag` |
 | `pages/CatalogPage.vue` | Страница `/catalog`: герой, фильтры, сетка, пагинация, drawer |
 | `components/FilterSidebar.vue` | Форма фильтров: поиск, сортировка, тип, годы, теги, черновики |
+| `components/TagAdminDialog.vue` | Админ-диалог тегов: список с `usage_count`, create/edit, удаление |
 
 ## Состояние (`store.ts`)
 
@@ -26,6 +27,18 @@
 
 **Важно:** стор называется `useComicsStore`, но физически относится к каталогу
 (`features/catalog/store.ts`); главная использует его для коллекций.
+
+## Теги (`tagsStore.ts`)
+
+- `tags`, `loading`, `errorMessage`; `loadTags(force)` кэширует ответ и грузит
+  повторно при `force`.
+- `createTag(input)`, `updateTag(id, input)`, `deleteTag(id)` вызывают
+  `TagsService` и **сразу обновляют `tags`** — `FilterSidebar` и чипы каталога
+  видят изменения без перезагрузки страницы.
+- Ошибки (`409` — дубликат/тег используется, `403`, `404`) возвращаются как
+  `{ success: false, error }`; UI берёт `ApiError.userMessage`.
+- `TagWriteInput` — `{ title, description }`; состояние тегов не дублируется в
+  компонентах, только в сторе.
 
 ## URL-состояние (`CatalogPage.vue`)
 
@@ -47,11 +60,24 @@
 - Скелетоны — 8 карточек, пока `loading`.
 - `ComicCard` — общий компонент из `shared/components`.
 - Черновики видны только writer/admin (бэкенд всё равно ограничивает своими данными).
+- `TagAdminDialog` живёт в шапке (меню профиля admin): `q-dialog` со списком тегов
+  (`usage_count`), формой create/edit и удалением через `$q.dialog`; после мутаций
+  стор обновляется, ошибки показываются из `ApiError.userMessage`.
 
 ## API
 
 `GET /comics` с параметрами; ответ `{ data, meta }`. Теги — `GET /tags` → `{ data }`.
 Несколько тегов на бэкенде объединяются по **AND**.
+
+Админский CRUD тегов (только `role === 'admin'`):
+
+| Метод | Тело | Ответ |
+|---|---|---|
+| `POST /tags` | `{ title, description }` | 201 `{ data: Tag }`, 409 — дубликат |
+| `PUT /tags/{id}` | `{ title, description }` | 200 `{ data: Tag }`, 404/409 |
+| `DELETE /tags/{id}` | — | 204, 409 — тег используется |
+
+`Tag`: `{ id, title, description, usage_count }`.
 
 ## Грабли
 
@@ -64,3 +90,6 @@
 - Не храните фильтры только в URL без стора: страница и drawer используют один стор.
 - `showDrafted` не должен быть доступен читателю: проверяйте роль через auth store.
 - `loading` блокирует сетку, но не сайдбар; не сбрасывайте фильтры во время запроса.
+- `DELETE /tags/{id}` для используемого тега возвращает **409** — это ожидаемо,
+  показывайте `userMessage`, не считайте ошибкой фронта.
+- `Tag.description` и `Tag.usage_count` обязательны в типе: бэкенд всегда их отдаёт.

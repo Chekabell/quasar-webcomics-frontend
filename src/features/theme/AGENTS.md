@@ -37,8 +37,12 @@
 
 ## Переключатель
 
-- `ThemeToggle` — `q-btn-dropdown` с тремя пунктами и галочкой выбранного.
-- `aria-label` содержит текущую тему.
+- `ThemeToggle` — круглая `q-btn` + `q-menu` с тремя пунктами (`menuitemradio`,
+  галочка выбранного); встроенной стрелки `q-btn-dropdown` больше нет.
+- `aria-label` содержит текущую тему, у меню — `role="menu"`; `aria-expanded`
+  привязан к `v-model` меню.
+- Focus-ring ровный по кругу: `outline-offset: 1px`, `border-radius: 50%`
+  (глобальный `:focus-visible` со смещением 3px для этой кнопки переопределён).
 - Меню использует токены (`--surface-strong`), не белый фон.
 
 ## Грабли

@@ -1,17 +1,50 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { useQuasar } from 'quasar';
 import { useAuthStore } from 'src/features/auth/store';
+import { comicsService } from 'src/features/comics/api';
 import ThemeToggle from 'src/features/theme/ThemeToggle.vue';
 import GlobalSearch from 'src/features/search/GlobalSearch.vue';
+import TagAdminDialog from 'src/features/catalog/components/TagAdminDialog.vue';
+import type { ApiError } from 'src/shared/types/api';
 
 const router = useRouter();
+const $q = useQuasar();
 const authStore = useAuthStore();
 
 const isWriter = computed(
   () =>
     authStore.user?.role === 'writer' || authStore.user?.role === 'admin',
 );
+
+const isAdmin = computed(() => authStore.user?.role === 'admin');
+
+const randomBusy = ref(false);
+const tagAdminOpen = ref(false);
+
+async function goRandom() {
+  if (randomBusy.value) {
+    return;
+  }
+  randomBusy.value = true;
+  try {
+    const comic = await comicsService.getRandomComic();
+    if (!comic) {
+      $q.notify({ message: 'Пока нет комиксов', color: 'info' });
+      return;
+    }
+    await router.push({ name: 'comic', params: { comicId: comic.id } });
+  } catch (error) {
+    $q.notify({
+      message:
+        (error as ApiError).userMessage || 'Не удалось открыть случайный комикс',
+      color: 'negative',
+    });
+  } finally {
+    randomBusy.value = false;
+  }
+}
 
 async function logout() {
   await authStore.logout();
@@ -30,18 +63,15 @@ async function logout() {
       <nav class="app-nav" aria-label="Основная навигация">
         <router-link :to="{ name: 'home' }" class="app-nav__link">Главная</router-link>
         <router-link :to="{ name: 'catalog' }" class="app-nav__link">Каталог</router-link>
-        <router-link
-          :to="{ name: 'catalog', query: { sort: 'popular' } }"
-          class="app-nav__link"
+        <button
+          type="button"
+          class="app-nav__link app-nav__action"
+          :disabled="randomBusy"
+          :aria-busy="randomBusy"
+          @click="goRandom"
         >
-          Популярное
-        </router-link>
-        <router-link
-          :to="{ name: 'catalog', query: { sort: 'newest' } }"
-          class="app-nav__link"
-        >
-          Новинки
-        </router-link>
+          {{ randomBusy ? 'Ищем…' : 'Мне повезёт' }}
+        </button>
       </nav>
 
       <GlobalSearch />
@@ -82,6 +112,17 @@ async function logout() {
                 <q-icon name="add_box" />
               </q-item-section>
               <q-item-section>Новый комикс</q-item-section>
+            </q-item>
+            <q-item
+              v-if="isAdmin"
+              clickable
+              v-close-popup
+              @click="tagAdminOpen = true"
+            >
+              <q-item-section avatar>
+                <q-icon name="sell" />
+              </q-item-section>
+              <q-item-section>Управление тегами</q-item-section>
             </q-item>
             <q-separator />
             <q-item clickable v-close-popup @click="logout">
@@ -128,11 +169,13 @@ async function logout() {
                 <q-item-section>Каталог</q-item-section>
               </q-item>
               <q-item
-                :to="{ name: 'catalog', query: { sort: 'popular' } }"
                 clickable
+                :disable="randomBusy"
+                :aria-busy="randomBusy"
                 v-close-popup
+                @click="goRandom"
               >
-                <q-item-section>Популярное</q-item-section>
+                <q-item-section>Мне повезёт</q-item-section>
               </q-item>
               <q-separator />
               <q-item
@@ -150,6 +193,14 @@ async function logout() {
                 v-close-popup
               >
                 <q-item-section>Новый комикс</q-item-section>
+              </q-item>
+              <q-item
+                v-if="isAdmin"
+                clickable
+                v-close-popup
+                @click="tagAdminOpen = true"
+              >
+                <q-item-section>Управление тегами</q-item-section>
               </q-item>
               <q-item
                 v-if="authStore.user"
@@ -172,6 +223,8 @@ async function logout() {
         </q-btn>
       </div>
     </div>
+
+    <TagAdminDialog v-model="tagAdminOpen" />
   </header>
 </template>
 
@@ -256,6 +309,19 @@ async function logout() {
   color: var(--accent);
 }
 
+/* «Мне повезёт» — действие, а не ссылка: сбрасываем стили нативной кнопки. */
+.app-nav__action {
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.app-nav__action:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 .app-header__actions {
   display: flex;
   align-items: center;
@@ -265,6 +331,12 @@ async function logout() {
 
 .profile-button {
   color: var(--text-strong);
+}
+
+/* Кольцо фокуса по скруглению кнопки, а не с зазором в 3px. */
+.profile-button:focus-visible {
+  outline-offset: 1px;
+  border-radius: var(--radius-pill);
 }
 
 .profile-button__inner {
@@ -301,6 +373,12 @@ async function logout() {
 .mobile-menu-button {
   display: none;
   color: var(--text-strong);
+}
+
+/* Та же круглая кнопка, что и переключатель темы: ровное кольцо. */
+.mobile-menu-button:focus-visible {
+  outline-offset: 1px;
+  border-radius: 50%;
 }
 
 .mobile-menu {

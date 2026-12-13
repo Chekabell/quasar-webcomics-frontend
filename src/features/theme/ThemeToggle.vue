@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useThemeStore, type ThemeMode } from './themeStore';
 
 const theme = useThemeStore();
+const menuOpen = ref(false);
 
 const icon = computed(() => {
   if (theme.mode === 'system') {
@@ -23,40 +24,56 @@ const currentLabel = computed(
 </script>
 
 <template>
-  <q-btn-dropdown
+  <q-btn
     flat
     round
     dense
-    no-icon-animation
     class="theme-toggle"
     :icon="icon"
     :aria-label="`Тема: ${currentLabel}`"
+    aria-haspopup="menu"
+    :aria-expanded="menuOpen"
   >
-    <q-list class="theme-toggle__menu" dense>
-      <q-item-label header>Оформление</q-item-label>
-      <q-item
-        v-for="option in options"
-        :key="option.value"
-        clickable
-        v-close-popup
-        :active="theme.mode === option.value"
-        @click="theme.setMode(option.value)"
+    <q-menu v-model="menuOpen" anchor="bottom right" self="top right">
+      <q-list
+        class="theme-toggle__menu"
+        dense
+        role="menu"
+        aria-label="Выбор темы"
       >
-        <q-item-section avatar>
-          <q-icon :name="option.icon" />
-        </q-item-section>
-        <q-item-section>{{ option.label }}</q-item-section>
-        <q-item-section v-if="theme.mode === option.value" side>
-          <q-icon name="check" />
-        </q-item-section>
-      </q-item>
-    </q-list>
-  </q-btn-dropdown>
+        <q-item-label header aria-hidden="true">Оформление</q-item-label>
+        <q-item
+          v-for="option in options"
+          :key="option.value"
+          clickable
+          v-close-popup
+          role="menuitemradio"
+          :aria-checked="theme.mode === option.value"
+          @click="theme.setMode(option.value)"
+        >
+          <q-item-section avatar>
+            <q-icon :name="option.icon" />
+          </q-item-section>
+          <q-item-section>{{ option.label }}</q-item-section>
+          <q-item-section v-if="theme.mode === option.value" side>
+            <q-icon name="check" />
+          </q-item-section>
+        </q-item>
+      </q-list>
+    </q-menu>
+  </q-btn>
 </template>
 
 <style scoped>
 .theme-toggle {
   color: var(--text-strong);
+}
+
+/* Ровное круглое кольцо фокуса: без смещения, как у соседних иконок-кнопок. */
+.theme-toggle:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 50%;
 }
 
 .theme-toggle__menu {

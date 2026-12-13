@@ -29,8 +29,8 @@ export interface Comic {
 export interface Tag {
   id: number;
   title: string;
-  description?: string;
-  usage_count?: number;
+  description: string;
+  usage_count: number;
 }
 
 export interface RatingStars {

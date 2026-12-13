@@ -2,6 +2,7 @@ import type {
   RouteLocationNormalized,
   NavigationGuardNext,
 } from 'vue-router';
+import { hasAuthSession } from 'src/shared/auth/session';
 
 export default function authMiddleware(
   to: RouteLocationNormalized,
@@ -10,7 +11,8 @@ export default function authMiddleware(
 ) {
   const requiresAuth = to.matched.some((record) => record.meta.requiresAuth);
 
-  if (requiresAuth && !localStorage.getItem('authToken')) {
+  // Access мог истечь, пока refresh ещё жив: initialize обновит пару токенов.
+  if (requiresAuth && !hasAuthSession()) {
     return next({
       name: 'auth',
       query: { redirect: to.fullPath },

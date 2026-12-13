@@ -108,6 +108,10 @@ export const useChaptersStore = defineStore('chapters', () => {
     }
   }
 
+  /**
+   * Один шаг polling главы. null — очередной запрос не удался; вызывающий
+   * компонент сам решает, продолжать ли ожидание и когда показать таймаут.
+   */
   async function refreshChapter(
     comicIdValue: number | string,
     chapterId: number | string,

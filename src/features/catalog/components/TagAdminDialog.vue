@@ -224,17 +224,24 @@ async function removeTag(tag: Tag) {
           </div>
 
           <q-banner
-            v-else-if="tagsStore.errorMessage"
+            v-if="tagsStore.loadError"
             class="bg-negative text-white"
             role="alert"
           >
-            {{ tagsStore.errorMessage }}
+            {{ tagsStore.loadError }}
             <template #action>
               <q-btn flat no-caps label="Повторить" @click="retryLoad" />
             </template>
           </q-banner>
 
-          <q-list v-else separator class="tag-admin__items">
+          <q-list
+            v-if="
+              tagsStore.tags.length ||
+              (!tagsStore.loading && !tagsStore.loadError)
+            "
+            separator
+            class="tag-admin__items"
+          >
             <q-item v-for="tag in tagsStore.tags" :key="tag.id">
               <q-item-section>
                 <q-item-label class="tag-admin__tag-title">

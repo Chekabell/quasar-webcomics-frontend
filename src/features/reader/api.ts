@@ -46,6 +46,11 @@ export class ChaptersService {
     return data;
   }
 
+  /**
+   * POST /comics/{id}/chapters — ответ 201. Если архив обрабатывается
+   * асинхронно, `pages_status` в ответе будет `pending`: готовность страниц
+   * определяется опросом главы, а не HTTP-кодом.
+   */
   async createChapter(
     comicId: number | string,
     input: ChapterWriteInput,
@@ -60,6 +65,10 @@ export class ChaptersService {
     return data;
   }
 
+  /**
+   * Статус обработки нового архива проверяется только по `pages_status`
+   * (pending/processing → ready/failed), а не по HTTP-коду ответа.
+   */
   async updateChapter(
     comicId: number | string,
     chapterId: number | string,

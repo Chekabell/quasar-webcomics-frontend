@@ -9,6 +9,11 @@ import {
 } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { chaptersService } from 'src/features/reader/api';
+import {
+  isPagesProcessing,
+  PAGES_POLL_INTERVAL_MS,
+  PAGES_POLL_MAX_ATTEMPTS,
+} from 'src/features/reader/pagesStatus';
 import { useAuthStore } from 'src/features/auth/store';
 import { useProgressStore } from 'src/features/progress/store';
 import type { ApiError, PageMeta } from 'src/shared/types/api';
@@ -201,17 +206,23 @@ async function setMode(next: ReaderMode) {
   queueProgressSave();
 }
 
-function schedulePoll() {
+function clearPollTimer() {
   if (pollTimer) {
     clearTimeout(pollTimer);
+    pollTimer = undefined;
   }
+}
+
+function schedulePoll() {
+  clearPollTimer();
   pollAttempts = 0;
   pollTimer = setTimeout(() => {
     void pollStatus();
-  }, 2000);
+  }, PAGES_POLL_INTERVAL_MS);
 }
 
 async function pollStatus() {
+  pollTimer = undefined;
   pollAttempts += 1;
   await loadChapter();
   const status = chapter.value?.pages_status;
@@ -225,13 +236,14 @@ async function pollStatus() {
       chapter.value?.pages_error || 'Не удалось обработать архив главы';
     return;
   }
-  if (pollAttempts >= 60) {
-    errorMessage.value = 'Превышено время ожидания обработки страниц';
+  if (pollAttempts >= PAGES_POLL_MAX_ATTEMPTS) {
+    errorMessage.value =
+      'Превышено время ожидания обработки страниц. Обновите страницу позже — глава продолжит обрабатываться.';
     return;
   }
   pollTimer = setTimeout(() => {
     void pollStatus();
-  }, 2000);
+  }, PAGES_POLL_INTERVAL_MS);
 }
 
 function queueProgressSave() {
@@ -348,14 +360,14 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 async function load() {
+  clearPollTimer();
+  pollAttempts = 0;
   loading.value = true;
+  errorMessage.value = '';
   pages.value = [];
   chapter.value = null;
   const loaded = await loadChapter();
-  if (
-    loaded?.pages_status === 'pending' ||
-    loaded?.pages_status === 'processing'
-  ) {
+  if (isPagesProcessing(loaded?.pages_status)) {
     loading.value = false;
     schedulePoll();
     return;
@@ -401,9 +413,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown);
   observer?.disconnect();
-  if (pollTimer) {
-    clearTimeout(pollTimer);
-  }
+  clearPollTimer();
   if (progressTimer) {
     clearTimeout(progressTimer);
   }
@@ -446,11 +456,7 @@ onUnmounted(() => {
     </q-banner>
 
     <div
-      v-else-if="
-        chapter &&
-        (chapter.pages_status === 'pending' ||
-          chapter.pages_status === 'processing')
-      "
+      v-else-if="chapter && isPagesProcessing(chapter.pages_status)"
       class="reader-status"
     >
       <q-spinner color="primary" size="32px" />

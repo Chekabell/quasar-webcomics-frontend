@@ -26,8 +26,15 @@ export class AuthService {
     return data;
   }
 
-  async logout(): Promise<void> {
-    await api.post('/auth/logout');
+  /**
+   * POST /auth/logout отзывает access-токен и переданный refresh-токен.
+   * Если refresh не передан, бэкенд отзывает все сессии пользователя.
+   */
+  async logout(refreshToken?: string): Promise<void> {
+    await api.post(
+      '/auth/logout',
+      refreshToken ? { refresh_token: refreshToken } : undefined,
+    );
   }
 }
 

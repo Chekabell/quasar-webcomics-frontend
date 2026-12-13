@@ -7,6 +7,13 @@ import { useChaptersStore } from 'src/features/reader/store';
 import { useComicStore } from 'src/features/comics/store';
 import type { Chapter } from 'src/shared/types/comic';
 import type { ChapterWriteInput } from 'src/features/reader/api';
+import {
+  isPagesProcessing,
+  pagesStatusColor,
+  pagesStatusLabel,
+  PAGES_POLL_INTERVAL_MS,
+  PAGES_POLL_MAX_ATTEMPTS,
+} from 'src/features/reader/pagesStatus';
 import ChapterFormDialog from 'src/features/reader/components/ChapterFormDialog.vue';
 
 const router = useRouter();
@@ -75,13 +82,22 @@ async function onSubmit(input: ChapterWriteInput) {
   }
 
   dialogOpen.value = false;
-  $q.notify({ message: 'Глава сохранена', color: 'green' });
-  if (
-    result.data?.pages_status === 'pending' ||
-    result.data?.pages_status === 'processing'
-  ) {
-    void pollChapter(result.data.id);
+  const chapter = result.data;
+  if (chapter && isPagesProcessing(chapter.pages_status)) {
+    $q.notify({
+      message: 'Глава сохранена, страницы обрабатываются…',
+      color: 'info',
+    });
+    void pollChapter(chapter.id);
+    return;
   }
+  $q.notify({ message: 'Глава сохранена', color: 'green' });
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 async function pollChapter(chapterId: number) {
@@ -89,32 +105,49 @@ async function pollChapter(chapterId: number) {
     return;
   }
   polling.add(chapterId);
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    if (destroyed) {
-      return;
+
+  try {
+    for (let attempt = 0; attempt < PAGES_POLL_MAX_ATTEMPTS; attempt += 1) {
+      await wait(PAGES_POLL_INTERVAL_MS);
+      if (destroyed) {
+        return;
+      }
+      const chapter = await chaptersStore.refreshChapter(
+        comicStore.comicId,
+        chapterId,
+      );
+      if (!chapter) {
+        $q.notify({
+          message: 'Не удалось проверить статус обработки главы',
+          color: 'negative',
+        });
+        return;
+      }
+      if (chapter.pages_status === 'ready') {
+        $q.notify({ message: 'Страницы главы готовы', color: 'green' });
+        return;
+      }
+      if (chapter.pages_status === 'failed') {
+        $q.notify({
+          message: chapter.pages_error || 'Не удалось обработать архив',
+          color: 'negative',
+          timeout: 8000,
+        });
+        return;
+      }
     }
-    const chapter = await chaptersStore.refreshChapter(
-      comicStore.comicId,
-      chapterId,
-    );
-    if (!chapter) {
-      break;
-    }
-    if (chapter.pages_status === 'ready') {
-      $q.notify({ message: 'Страницы главы готовы', color: 'green' });
-      break;
-    }
-    if (chapter.pages_status === 'failed') {
+
+    if (!destroyed) {
       $q.notify({
-        message: chapter.pages_error || 'Не удалось обработать архив',
-        color: 'negative',
-        timeout: 8000,
+        message:
+          'Обработка архива занимает больше времени — проверьте статус позже',
+        color: 'warning',
+        timeout: 6000,
       });
-      break;
     }
+  } finally {
+    polling.delete(chapterId);
   }
-  polling.delete(chapterId);
 }
 
 function deleteChapter(chapter: Chapter) {
@@ -142,30 +175,6 @@ function deleteChapter(chapter: Chapter) {
   });
 }
 
-function statusLabel(status: Chapter['pages_status']) {
-  switch (status) {
-    case 'pending':
-      return 'В очереди';
-    case 'processing':
-      return 'Обработка';
-    case 'failed':
-      return 'Ошибка';
-    default:
-      return '';
-  }
-}
-
-function statusColor(status: Chapter['pages_status']) {
-  switch (status) {
-    case 'failed':
-      return 'negative';
-    case 'ready':
-      return 'positive';
-    default:
-      return 'warning';
-  }
-}
-
 function toChapter(chapter: Chapter) {
   if (chapter.pages_status !== 'ready') {
     return;
@@ -181,11 +190,7 @@ function toChapter(chapter: Chapter) {
 
 function startExistingPolls() {
   chaptersStore.chapters
-    .filter(
-      (chapter) =>
-        chapter.pages_status === 'pending' ||
-        chapter.pages_status === 'processing',
-    )
+    .filter((chapter) => isPagesProcessing(chapter.pages_status))
     .forEach((chapter) => void pollChapter(chapter.id));
 }
 
@@ -240,12 +245,12 @@ onUnmounted(() => {
           </div>
           <q-chip
             v-if="chapter.pages_status !== 'ready'"
-            :color="statusColor(chapter.pages_status)"
+            :color="pagesStatusColor(chapter.pages_status)"
             text-color="white"
             dense
             class="q-mr-sm"
           >
-            {{ statusLabel(chapter.pages_status) }}
+            {{ pagesStatusLabel(chapter.pages_status) }}
           </q-chip>
           <div v-if="canManage" class="row q-gutter-xs q-pr-sm">
             <q-btn

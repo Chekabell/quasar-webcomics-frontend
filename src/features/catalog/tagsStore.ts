@@ -16,7 +16,8 @@ function sortByTitle(tags: Array<Tag>): Array<Tag> {
 export const useTagsListStore = defineStore('tagsList', () => {
   const tags = ref<Array<Tag>>([]);
   const loading = ref(false);
-  const errorMessage = ref('');
+  /** Только ошибка загрузки списка: её показываем баннером вместо списка. */
+  const loadError = ref('');
   let loaded = false;
 
   async function loadTags(force = false) {
@@ -24,35 +25,35 @@ export const useTagsListStore = defineStore('tagsList', () => {
       return { success: true, data: tags.value };
     }
     loading.value = true;
-    errorMessage.value = '';
+    loadError.value = '';
     try {
       tags.value = await tagsService.getTags();
       loaded = true;
       return { success: true, data: tags.value };
     } catch (error) {
-      errorMessage.value = (error as ApiError).userMessage;
+      loadError.value = (error as ApiError).userMessage;
       return { success: false, error };
     } finally {
       loading.value = false;
     }
   }
 
-  /** Создание тега (admin). После успеха список фильтров обновляется сразу. */
+  /**
+   * Создание тега (admin). После успеха список фильтров обновляется сразу.
+   * Ошибка мутации возвращается вызывающему: список и диалог не трогаем.
+   */
   async function createTag(input: TagWriteInput) {
-    errorMessage.value = '';
     try {
       const tag = await tagsService.createTag(input);
       tags.value = sortByTitle([...tags.value, tag]);
       return { success: true, data: tag };
     } catch (error) {
-      errorMessage.value = (error as ApiError).userMessage;
       return { success: false, error };
     }
   }
 
   /** Редактирование тега (admin). 409 — дубликат названия. */
   async function updateTag(id: number, input: TagWriteInput) {
-    errorMessage.value = '';
     try {
       const tag = await tagsService.updateTag(id, input);
       tags.value = sortByTitle(
@@ -60,20 +61,17 @@ export const useTagsListStore = defineStore('tagsList', () => {
       );
       return { success: true, data: tag };
     } catch (error) {
-      errorMessage.value = (error as ApiError).userMessage;
       return { success: false, error };
     }
   }
 
-  /** Удаление тега (admin). 409 — тег используется в комиксах. */
+  /** Удаление тега (admin). 409 — тег используется в комиксах, список цел. */
   async function deleteTag(id: number) {
-    errorMessage.value = '';
     try {
       await tagsService.deleteTag(id);
       tags.value = tags.value.filter((item) => item.id !== id);
       return { success: true };
     } catch (error) {
-      errorMessage.value = (error as ApiError).userMessage;
       return { success: false, error };
     }
   }
@@ -81,7 +79,7 @@ export const useTagsListStore = defineStore('tagsList', () => {
   return {
     tags,
     loading,
-    errorMessage,
+    loadError,
     loadTags,
     createTag,
     updateTag,

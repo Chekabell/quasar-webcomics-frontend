@@ -69,7 +69,6 @@ onMounted(() => {
         v-else
         :key="comicStore.comic.id"
         :initial="initial"
-        :comic-id="comicStore.comic.id"
         submit-label="Сохранить изменения"
         :busy="comicStore.loading"
         :error-message="comicStore.errorMessage"

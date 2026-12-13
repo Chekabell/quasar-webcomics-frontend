@@ -5,7 +5,7 @@
 # Пересобрать SPA: cd quasar-webcomics-frontend && npm ci && npm run build
 # (dist/ не должен исключаться в .containerignore).
 
-FROM nginx:1.29-alpine
+FROM docker.io/library/nginx:1.29-alpine
 
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY dist/spa /usr/share/nginx/html

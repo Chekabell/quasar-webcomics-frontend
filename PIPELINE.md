@@ -51,7 +51,7 @@ npm run lint && npm run typecheck && npm run build
 
 ## Примечания
 
-- `dist/spa` — осознанный артефакт: production-образ (`Dockerfile.prebuilt`)
+- `dist/spa` — осознанный артефакт: production-образ (`Containerfile.prebuilt`)
   копирует его; не удалять и не коммитить случайную сборку.
 - Refresh-токен хранится в localStorage; XSS-риск принимается осознанно.
 - `VITE_API_URL` приходит из окружения; `.env.local` — только для разработки.

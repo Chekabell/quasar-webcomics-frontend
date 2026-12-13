@@ -1,6 +1,6 @@
 # Не отправлять в образ то, что пересоберётся или не нужно вебу.
 node_modules/
-# dist/ нужен Dockerfile.prebuilt (prebuilt-образ); обычная сборка всё равно
+# dist/ нужен Containerfile.prebuilt (prebuilt-образ); обычная сборка всё равно
 # пересобирает SPA, поэтому dist в контексте не мешает.
 .git/
 .gitignore
@@ -13,7 +13,7 @@ quasar.config.ts.temporary.compiled.*
 AGENTS.md
 PIPELINE.md
 README.md
-Dockerfile
-.dockerignore
+Containerfile
+.containerignore
 .env
 .env.*

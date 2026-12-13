@@ -1,55 +1,34 @@
 # AGENTS.md — фича `auth`
 
-Вход, регистрация, сессия, выход и глобальный route-guard.
+Вход, регистрация, сессия, refresh, выход и route-guard.
 
 ## Файлы
 
-| Файл | Назначение |
-|---|---|
-| `api.ts` | `AuthService`: `login`, `register`, `getUser`, `logout`; возвращает доменные данные |
-| `store.ts` | `useAuthStore`: пользователь, токен, `isAuthenticated`, ошибки, профильные действия |
-| `pages/AuthPage.vue` | Вход + состояние «уже авторизован» |
-| `pages/RegisterPage.vue` | Регистрация |
+- `api.ts` — `AuthService`: login/register/getUser/logout.
+- `store.ts` — `useAuthStore`: user, `isAuthenticated`, ошибки, профильные действия.
+- `pages/AuthPage.vue`, `pages/RegisterPage.vue` — формы и редирект.
+- `src/shared/auth/{session,refresh}.ts` — общее хранилище токенов и single-flight refresh.
+- `src/router/auth.ts` — guard `requiresAuth`.
+
+## Сессия
+
+- Ответ содержит `access_token` и `refresh_token`; access — `localStorage['authToken']`,
+  refresh — `localStorage['authRefreshToken']`; ключи не смешивать.
+- `login`/`register` сохраняют оба через `saveAuthTokens`; `logout` передаёт refresh
+  на сервер; `forgetSession`/смена пароля очищают оба.
+- `initialize()` подтягивает `/auth/me`; истёкший access обновляется interceptor-ом.
+- Guard пускает `requiresAuth`, если жив access **или** refresh: access мог истечь,
+  `initialize` обновит пару.
 
 ## API
 
-| Метод | Назначение |
-|---|---|
-| `POST /auth/login` | `{ email, password }` → `AuthResponse` |
-| `POST /auth/register` | `{ name, email, password, password_confirmation }` → `AuthResponse` |
-| `GET /auth/me` | текущий пользователь |
-| `POST /auth/logout` | отзыв access- и refresh-сессии |
-
-`AuthResponse`: `{ user, access_token, refresh_token, token_type, expires_in }`.
-Токен хранится в `localStorage` под ключом **`authToken`** — этот же ключ читает
-Axios-интерсептор (`src/boot/axios.ts`) и route-guard.
-
-## Состояние (`store.ts`)
-
-- `token`, `user`, `isAuthenticated`, `errorMessage`.
-- `login` / `register` применяют сессию (`applySession`) и сохраняют токен.
-- `initialize()` вызывается в `MainLayout`: при наличии токена подтягивает `/auth/me`,
-  при ошибке очищает сессию.
-- `getUser`, `uploadAvatar`, `deleteAvatar`, `changePassword` — профильные действия,
-  работают через `features/profile/api.ts`; результат обновляет `user`.
-- `forgetSession()` — локальный выход без запроса (используется после смены пароля,
-  когда сервер уже отозвал токены).
-- `logout()` — серверный выход с fallback-очисткой при сетевой ошибке.
-
-## Роутинг
-
-- Имена маршрутов: `auth`, `register`; `/user` требует `meta.requiresAuth`.
-- Guard — `src/router/auth.ts`: смотрит `localStorage.getItem('authToken')`, а не
-  стор, чтобы не зависеть от порядка инициализации Pinia.
-- После входа `AuthPage` уходит на `redirect` из query или на главную.
+`POST /auth/{login,register,refresh,logout}`, `GET /auth/me`.
+Ошибки — `ApiError.userMessage`; 401 от login/register/refresh не запускает refresh.
 
 ## Грабли
 
-- **Не используйте `isAuthenticated` в guard** до `initialize()`: на первом рендере
-  он может быть ещё не восстановлен. Для guard достаточно токена.
-- Смена пароля отзывает **все** токены; после успеха вызывайте
-  `authStore.forgetSession()` и отправляйте на `/auth`.
-- Пользователь в ответе API имеет `avatar`, а не `image`.
-- `localStorage` может бросать исключение в приватном режиме — изменения читайте/пишите
-  через try/catch (в сторе уже есть).
-- Не добавляйте сюда работу с комментариями/оценками — это отдельные фичи.
+- Не используй `isAuthenticated` в guard до `initialize`: стор может быть не готов.
+- Смена пароля отзывает все токены — очисти сессию и уйди на `/auth`.
+- Пользователь в API — `avatar`, не `image`.
+- `localStorage` может бросать исключение; используй safe-обёртки из `session.ts`.
+- Не дублируй refresh-логику в сторе или компонентах — она в `shared/auth/refresh`.

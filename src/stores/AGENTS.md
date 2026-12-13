@@ -1,31 +1,26 @@
 # AGENTS.md — `src/stores`
 
-Здесь остаётся только **Pinia bootstrap** (`index.ts`). Все прикладные сторы живут
-в `src/features/<feature>/store.ts` (или `tagsStore.ts` в каталоге).
+Здесь только Pinia bootstrap (`index.ts`). Прикладные сторы — в
+`src/features/<feature>/store.ts` (теги — `features/catalog/tagsStore.ts`).
 
-## `index.ts`
+## index.ts
 
-- Создаёт `createPinia()`, регистрирует плагин (если появится) и экспортирует
-  `store` для Quasar.
-- Quasar автоматически подключает `src/stores/index.ts`; не переименовывайте без
-  настройки `sourceFiles.store` в `quasar.config.ts`.
+`createPinia()` и экспорт `store` для Quasar. Не переименовывать без настройки
+`sourceFiles.store` в `quasar.config.ts`.
 
-## Правила для сторов
+## Правила
 
-1. Один стор — один агрегат/фича (`auth`, `comic`, `catalog`, `reader`, `comments`,
+1. Один стор — одна фича (`auth`, `comic`, `catalog`, `reader`, `comments`,
    `ratings`, `progress`, `theme`).
-2. Стор не импортирует Vue-компоненты и не работает с DOM (кроме theme store).
+2. Стор не импортирует Vue-компоненты; DOM — только theme.
 3. HTTP — через `features/<feature>/api.ts`; стор отвечает за состояние, гонки,
-   ошибки и оптимистичные обновления.
-4. Возвращайте `{ success, data/error }` для мутаций, чтобы UI показывал уведомления.
-5. Не дублируйте данные между сторами без необходимости; общие сущности — в
-   `shared/types`.
+   ошибки и обновления.
+4. Мутации возвращают `{ success, data/error }`; UI показывает уведомления.
+5. Общие сущности — в `shared/types`.
 
 ## Грабли
 
-- Не создавайте «god store» на всё приложение.
-- Не храните формы в сторах, если они нужны одной странице — используйте локальные
-  `reactive` (пример: `ComicForm`).
-- `localStorage` — только для auth token/theme; прогресс и настройки каталога
-  живут в API/URL.
-- При logout сбрасывайте зависимые сторы (`progressStore.reset` и т.п.).
+- Не создавай «god store».
+- Формы одной страницы — локальный `reactive`, не стор.
+- `localStorage` — только токены/тема; прогресс и фильтры — API/URL.
+- При logout сбрасывай зависимые сторы.

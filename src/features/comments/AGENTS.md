@@ -1,65 +1,40 @@
 # AGENTS.md — фича `comments`
 
-Комментарии к опубликованному комиксу: корневой список, ответы, редактирование,
-мягкое удаление.
+Комментарии к опубликованному комиксу: корни, ответы, редактирование, soft delete.
 
 ## Файлы
 
-| Файл | Назначение |
-|---|---|
-| `api.ts` | `CommentsService`: `list`, `replies`, `create`, `update`, `remove` |
-| `store.ts` | `useCommentsStore`: корни, ответы по id, пагинация, мутации |
-| `components/CommentsSection.vue` | Контейнер: форма, список, ответы, пагинация |
-| `components/CommentItem.vue` | Один комментарий: автор, дата, текст, действия |
+- `api.ts` — `CommentsService`: list/replies/create/update/remove.
+- `store.ts` — `useCommentsStore`: корни, ответы по id, пагинация, мутации.
+- `components/CommentsSection.vue`, `components/CommentItem.vue`.
 
 ## API
 
-- `GET /comics/{comicId}/comments?page&per_page` → `{ data, meta }` — только корни.
-- `GET /comics/{comicId}/comments/{commentId}/replies` → `{ data }` — плоский список.
-- `POST /comics/{comicId}/comments` — `{ text, parent_id? }` → комментарий.
-- `PUT /comics/{comicId}/comments/{commentId}` — `{ text }` → комментарий.
-- `DELETE /comics/{comicId}/comments/{commentId}` — soft delete; бэкенд скрывает
-  прямых детей и пересчитывает `comments_count`.
+- `GET /comics/{comicId}/comments` → корни, `{data, meta}`.
+- `GET .../comments/{id}/replies` → плоский `{data}`.
+- `POST` — `{text, parent_id?}`; `PUT` — `{text}`; `DELETE` — soft delete.
+- Бэкенд скрывает **всё поддерево** удалённого комментария и пересчитывает
+  `comments_count`.
+- Комментарии доступны только к published; черновик → 403.
 
-Комментарии доступны только к **опубликованным** комиксам (403 на бэкенде для черновика).
+## Состояние и UI
 
-## Состояние
+- `comments`, `replies[id]`, `perPage=10`, loading/error.
+- `addComment` добавляет корень/ответ и увеличивает `replies_count`; `editComment`
+  заменяет; `deleteComment` убирает корень и чистит `replies`.
+- Формы корня/ответа, `maxlength=1000`; «Изменить» — автор, «Удалить» — автор/admin.
+- Ответы раскрываются кнопкой «Ответы (n)»; смена комикса/статуса перезагружает.
 
-- `comments` — корневые комментарии; `replies[id]` — ответы.
-- `currentPage`, `pagesCount`, `perPage=10`, `loading`, `loadingReplies`, `errorMessage`.
-- `loadComments` сбрасывает `replies`, чтобы не смешивать комиксы.
-- `addComment` добавляет корень в начало или ответ в `replies[parent_id]` и
-  увеличивает `replies_count` родителя.
-- `editComment` заменяет запись в корнях или ответах.
-- `deleteComment` убирает корень (ответы бэкенд скрывает) и чистит `replies`.
+## Границы
 
-## UI
-
-- `CommentsSection` принимает `comicId` и `published`.
-- Если комикс не опубликован — сообщение и отсутствие запросов.
-- Форма корневого комментария и форма ответа; `maxlength=1000`, счётчик.
-- Ответы разворачиваются кнопкой «Ответы (n)»; повторный клик сворачивает.
-- «Изменить» доступно автору; «Удалить» — автору и админу; удаление с подтверждением.
-- При смене комикса/статуса публикации `watch` сбрасывает раскрытые ветки и грузит
-  заново.
-- Даты форматируются `toLocaleString('ru-RU')`; пустой список — понятный текст.
-
-## SOLID/границы
-
-- Фича не знает о рейтингах/главах; использует только `comments/api` и auth store.
-- `CommentItem` — презентационный: принимает `comment`, `currentUserId`, `isAdmin`,
-  эмитит `reply/update/delete/toggleReplies`.
+- Фича не знает о рейтингах/главах; только comments/api + auth.
+- `CommentItem` презентационный: comment, currentUserId, isAdmin, события.
 - Компоненты не вызывают Axios напрямую.
 
 ## Грабли
 
-- **Дерево одноуровневое в UI**, хотя бэкенд допускает ответ на ответ. Не углубляйте
-  рекурсию без изменения дизайна.
-- Удаление корня бэкендом скрывает только прямых детей; не обещайте полное удаление
-  глубоких веток.
-- `replies_count` после добавления ответа обновляется локально; после удаления корня
-  данные лучше перезагрузить.
-- `q-input type=textarea` рендерит `<textarea>`; в тестах ищите его внутри
-  `.comment`, а не по `label`.
-- Не отправляйте пустой текст: кнопка должна быть disabled.
-- Гости не видят форму, но список и ответы доступны публично.
+- UI показывает один уровень ответов, хотя бэкенд допускает ответ на ответ.
+  Не углубляй рекурсию без изменения дизайна.
+- После удаления корня бэкенд скрывает всё поддерево; локально лучше перезагрузить.
+- `q-input type=textarea` рендерит `<textarea>`.
+- Пустой текст отправлять нельзя; гости видят список, но не форму.

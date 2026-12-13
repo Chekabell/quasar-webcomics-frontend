@@ -4,51 +4,41 @@
 
 ## Файлы
 
-| Файл | Назначение |
-|---|---|
-| `routes.ts` | Дерево маршрутов, lazy-import страниц, meta |
-| `index.ts` | Создание router, history mode, подключение guard |
-| `auth.ts` | `beforeEach`: проверка `localStorage['authToken']` для `requiresAuth` |
+- `routes.ts` — дерево маршрутов, lazy import, meta.
+- `index.ts` — history mode, подключение guard.
+- `auth.ts` — `beforeEach` с `hasAuthSession()`.
 
 ## Маршруты
 
-| Путь | Имя | Компонент | Доступ |
-|---|---|---|---|
-| `/` | `home` | `features/comics/pages/HomePage.vue` | публично |
-| `/catalog` | `catalog` | `features/catalog/pages/CatalogPage.vue` | публично |
-| `/comics/:comicId` | `comic` | `features/comics/pages/ComicPage.vue` | публично (черновик — автор/админ) |
-| `/comics/:comicId/edit` | `comic-edit` | `features/comics/pages/ComicEditPage.vue` | `requiresAuth` |
-| `/comics/:comicId/chapters/:chapterId` | `chapter` | `features/reader/pages/ChapterPage.vue` | публично |
-| `/auth` | `auth` | `features/auth/pages/AuthPage.vue` | публично |
-| `/register` | `register` | `features/auth/pages/RegisterPage.vue` | публично |
-| `/user` | `user` | `features/profile/pages/ProfilePage.vue` | `requiresAuth` |
-| `/writer/add-comics` | `adding-comics` | `features/comics/pages/AddComicPage.vue` | `requiresAuth` |
+| Путь | Имя | Доступ |
+|---|---|---|
+| `/` | `home` | публично |
+| `/catalog` | `catalog` | публично |
+| `/comics/:comicId` | `comic` | публично (черновик — автор/админ) |
+| `/comics/:comicId/edit` | `comic-edit` | `requiresAuth` |
+| `/comics/:comicId/chapters/:chapterId` | `chapter` | публично |
+| `/auth`, `/register` | `auth`, `register` | публично |
+| `/user` | `user` | `requiresAuth` |
+| `/writer/add-comics` | `adding-comics` | `requiresAuth` |
 
-Родитель — `shared/layouts/MainLayout.vue`; все страницы — его дети.
+Родитель — `MainLayout`; все страницы — его дети.
 
 ## Guard
 
-- Смотрит только наличие токена, а не `authStore.isAuthenticated`: на первом
-  рендере стор может быть ещё не инициализирован.
-- При отсутствии токена редиректит на `{ name: 'auth', query: { redirect: to.fullPath } }`.
-- Роль (`writer`/`admin`) guard **не** проверяет — это делает бэкенд; UI прячет
-  недоступные действия, но не является защитой.
+- `hasAuthSession()` истинно, если жив access **или** refresh: access мог истечь,
+  `initialize` обновит пару.
+- Нет сессии → `{name:'auth', query:{redirect: to.fullPath}}`.
+- Роль не проверяется: это бэкенд; UI лишь прячет действия.
 
-## Как добавить страницу
+## Правила
 
-1. Создайте страницу в `features/<feature>/pages/`.
-2. Добавьте маршрут с `name`, lazy import и `meta.requiresAuth`, если нужно.
-3. Обновите навигацию (`shared/components/AppHeader.vue`, при необходимости
-   `MobileNav.vue` и `routes`).
-4. Добавьте ссылку/переход из существующих страниц.
-5. Проверьте `npm run typecheck` и прямой переход по URL (и с токеном, и без).
+- Lazy import страниц обязателен; `props: true` для route-параметров.
+- History mode требует fallback на `index.html` в nginx/Caddy.
+- `redirect` — только внутренний путь, не внешний URL.
+- После смены пароля сессия очищается, guard отправит на `/auth`.
 
 ## Грабли
 
-- Router history mode `history`; для статики нужен fallback на `index.html`
-  (Caddy/nginx), иначе deep-link даст 404.
-- Не используйте `process.env` в рантайме: Quasar подставляет переменные при сборке.
-- Lazy import страниц обязателен — не превращайте в статические.
-- `props: true` нужен страницам, которые принимают route-параметры как props.
-- После смены пароля пользователь разлогинен: guard отправит на `/auth`.
-- `redirect` из query — строка; не передавайте внешние URL.
+- Не используй `isAuthenticated` до `initialize`: стор может быть не готов.
+- Не подменяй `process.env` в рантайме — Quasar подставляет при сборке.
+- Не добавляй route-гард на роль без серверной проверки.
